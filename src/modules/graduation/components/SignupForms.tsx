@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { submitPreviousSignup, submitStudentSignup, type SignupFormState } from "../actions/signups";
+import { NEXT_CEREMONY_NOTE, PARTICIPATION_LABELS, PARTICIPATIONS } from "../signup";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -29,6 +30,29 @@ function Field({
   );
 }
 
+function ParticipationField({ state, defaultValue }: { state: SignupFormState; defaultValue?: string }) {
+  const selected = state.values?.participation ?? defaultValue ?? "";
+  const error = state.fieldErrors?.participation;
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="mb-1.5 text-sm font-medium text-neutral-700">Como você vai participar?</legend>
+      {PARTICIPATIONS.map((value) => (
+        <label
+          key={value}
+          className="flex cursor-pointer items-start gap-3 rounded-[var(--radius-sm)] border border-neutral-200 p-3 text-sm text-neutral-800 transition-colors hover:border-brand-blue has-[:checked]:border-brand-blue has-[:checked]:bg-brand-blue-light"
+        >
+          <input type="radio" name="participation" value={value} defaultChecked={selected === value} required className="mt-0.5 size-5 shrink-0 accent-brand-blue" />
+          <span>
+            <span className="font-medium">{PARTICIPATION_LABELS[value]}</span>
+            {value === "so_certificado" ? <span className="mt-0.5 block text-neutral-600">Não vou participar da cerimônia agora. {NEXT_CEREMONY_NOTE}</span> : null}
+          </span>
+        </label>
+      ))}
+      {error ? <p className="text-sm text-danger">{error}</p> : null}
+    </fieldset>
+  );
+}
+
 function Note({ state, defaultValue }: { state: SignupFormState; defaultValue?: string }) {
   return (
     <div>
@@ -40,6 +64,7 @@ function Note({ state, defaultValue }: { state: SignupFormState; defaultValue?: 
 }
 
 export interface StudentSignupDefaults {
+  participation: string;
   fullName: string;
   phone: string;
   essenciaWhen: string;
@@ -55,6 +80,7 @@ export function StudentSignupForm({ defaults, submitLabel }: { defaults: Student
   return (
     // A `key` recria o formulário com o que foi digitado quando o servidor devolve um erro.
     <form action={action} key={JSON.stringify(state.values ?? {})} className="flex flex-col gap-4" noValidate>
+      <ParticipationField state={state} defaultValue={defaults.participation} />
       <Field name="fullName" label="Nome como deve sair no certificado" state={state} defaultValue={defaults.fullName} autoComplete="name" />
       <Field name="phone" label="WhatsApp com DDD" state={state} defaultValue={defaults.phone} type="tel" inputMode="tel" autoComplete="tel" />
       <div className="grid gap-4 sm:grid-cols-2">
@@ -88,6 +114,7 @@ export function PreviousSignupForm() {
   }
   return (
     <form action={action} key={JSON.stringify(state.values ?? {})} className="flex flex-col gap-4" noValidate>
+      <ParticipationField state={state} />
       <Field name="fullName" label="Nome completo (como deve sair no certificado)" state={state} autoComplete="name" />
       <Field name="cpf" label="CPF" state={state} inputMode="numeric" placeholder="000.000.000-00" autoComplete="off" />
       <Field name="phone" label="WhatsApp com DDD" state={state} type="tel" inputMode="tel" placeholder="(62) 90000-0000" autoComplete="tel" />

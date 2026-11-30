@@ -23,6 +23,17 @@ export const PENDENCY_TEXT: Record<SignupPendency, string> = {
   conferir_historico: "Conclusão do Voz em semestre anterior a conferir pela coordenação",
 };
 
+/** Participar da cerimônia ou receber apenas o certificado. */
+export const PARTICIPATIONS = ["cerimonia", "so_certificado"] as const;
+export type Participation = (typeof PARTICIPATIONS)[number];
+
+export const PARTICIPATION_LABELS: Record<Participation, string> = {
+  cerimonia: "Vou participar da cerimônia",
+  so_certificado: "Quero apenas o certificado",
+};
+
+export const NEXT_CEREMONY_NOTE = "Quem não puder ir agora pode participar da cerimônia no semestre que vem, sem problema.";
+
 export interface VozStanding {
   hasVoz: boolean;
   attendanceOk: boolean;
@@ -72,9 +83,12 @@ const note = z
   .max(1000, "A observação passou de 1.000 caracteres.")
   .transform((v) => (v === "" ? null : v));
 
-const currentSchema = z.object({ fullName: name, phone, essenciaWhen: when("o Essência"), caminhoWhen: when("o Caminho"), note });
+const participation = z.enum(PARTICIPATIONS, { message: "Escolha se vai participar da cerimônia ou se quer apenas o certificado." });
+
+const currentSchema = z.object({ participation, fullName: name, phone, essenciaWhen: when("o Essência"), caminhoWhen: when("o Caminho"), note });
 
 const previousSchema = z.object({
+  participation,
   fullName: name,
   cpf: z.string().refine(isValidCpf, "CPF inválido. Confira os números.").transform(normalizeCpf),
   phone,
@@ -103,15 +117,17 @@ export const parsePreviousSignup = (raw: Record<string, unknown>) => parse(previ
 export interface OrganizerRow {
   name: string;
   confirmed: boolean;
+  /** Vai à cerimônia (false: quer apenas o certificado). */
+  attending: boolean;
 }
 
 /**
  * O que a organização do evento enxerga: só nome e se está confirmado. Quem não
  * foi aprovado não aparece; motivos de pendência, telefone e CPF nunca saem daqui.
  */
-export function organizerRows(signups: { full_name: string; status: string }[]): OrganizerRow[] {
+export function organizerRows(signups: { full_name: string; status: string; participation?: string }[]): OrganizerRow[] {
   return signups
     .filter((s) => s.status === "confirmada" || s.status === "pendente")
-    .map((s) => ({ name: s.full_name, confirmed: s.status === "confirmada" }))
+    .map((s) => ({ name: s.full_name, confirmed: s.status === "confirmada", attending: s.participation !== "so_certificado" }))
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 }

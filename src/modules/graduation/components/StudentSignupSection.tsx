@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/Card";
 import { createSupabaseServerClient } from "@/integrations/supabase/server";
 import { formatDateTime } from "../dates";
 import { standardizeName } from "../lists";
-import { contactLink, PENDENCY_TEXT, signupOutcome, signupWindow, type SignupPendency } from "../signup";
+import { contactLink, NEXT_CEREMONY_NOTE, PENDENCY_TEXT, signupOutcome, signupWindow, type SignupPendency } from "../signup";
 import { loadSignupEdition, loadStudentVoz, registrationPhone } from "../signupServer";
 import { eventLine } from "../signupText";
 import { StudentSignupForm } from "./SignupForms";
@@ -24,7 +24,7 @@ export async function StudentSignupSection({ userId, fullName }: { userId: strin
     loadStudentVoz(supabase, userId, edition.seasonId),
     supabase
       .from("graduation_signups")
-      .select("status, pendencies, full_name, phone, essencia_when, caminho_when, note, review_note")
+      .select("status, pendencies, participation, full_name, phone, essencia_when, caminho_when, note, review_note")
       .eq("edition_id", edition.id)
       .eq("student_id", userId)
       .maybeSingle(),
@@ -60,7 +60,10 @@ export async function StudentSignupSection({ userId, fullName }: { userId: strin
         <div className="flex items-start gap-3 rounded-[var(--radius-sm)] border border-success/30 bg-success/10 p-3 text-sm">
           <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-success" aria-hidden="true" />
           <p className="text-neutral-800">
-            <strong>Sua inscrição está confirmada.</strong> Nome no certificado: {signup!.full_name}.
+            <strong>Sua inscrição está confirmada.</strong> Nome no certificado: {signup!.full_name}.{" "}
+            {signup!.participation === "so_certificado"
+              ? `Você pediu apenas o certificado e não participará da cerimônia agora. ${NEXT_CEREMONY_NOTE}`
+              : "Você vai participar da cerimônia."}
           </p>
         </div>
       ) : null}
@@ -111,18 +114,18 @@ export async function StudentSignupSection({ userId, fullName }: { userId: strin
       {window === "aberta" && !(signup === null && pendencies.includes("sem_voz")) ? (
         signup ? (
           <details>
-            <summary className="cursor-pointer text-sm font-medium text-brand-blue">Corrigir meus dados</summary>
+            <summary className="cursor-pointer text-sm font-medium text-brand-blue">Corrigir meus dados ou mudar a participação</summary>
             <div className="mt-3">
               <StudentSignupForm
                 submitLabel="Salvar alterações"
-                defaults={{ fullName: signup.full_name, phone: signup.phone, essenciaWhen: signup.essencia_when ?? "", caminhoWhen: signup.caminho_when ?? "", note: signup.note ?? "" }}
+                defaults={{ participation: signup.participation, fullName: signup.full_name, phone: signup.phone, essenciaWhen: signup.essencia_when ?? "", caminhoWhen: signup.caminho_when ?? "", note: signup.note ?? "" }}
               />
             </div>
           </details>
         ) : (
           <StudentSignupForm
             submitLabel={outcome.status === "confirmada" ? "Confirmar minha inscrição" : "Enviar inscrição para análise"}
-            defaults={{ fullName: standardizeName(fullName), phone, essenciaWhen: "", caminhoWhen: "", note: "" }}
+            defaults={{ participation: "", fullName: standardizeName(fullName), phone, essenciaWhen: "", caminhoWhen: "", note: "" }}
           />
         )
       ) : null}

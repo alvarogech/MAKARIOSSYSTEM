@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight, GraduationCap, MessageCircle } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { formatDateTime } from "@/modules/graduation/dates";
-import { contactLink, signupWindow } from "@/modules/graduation/signup";
+import { contactLink, NEXT_CEREMONY_NOTE, signupWindow } from "@/modules/graduation/signup";
 import { loadSignupEdition } from "@/modules/graduation/signupServer";
 import { eventLine } from "@/modules/graduation/signupText";
 
@@ -47,6 +47,9 @@ export default async function InscricaoFormaturaPage() {
           <p className="px-1 text-sm font-medium text-neutral-800">Quando você cursou o módulo Voz?</p>
           <Option href="/login?next=/formatura" title="Neste semestre" description="Entre com a sua conta da plataforma e faça a inscrição." />
           <Option href="/inscricao-formatura/semestre-anterior" title="Em semestre anterior" description="Preencha a inscrição aqui mesmo, sem precisar de conta." />
+          <p className="rounded-[var(--radius-sm)] bg-brand-blue-light px-3 py-2 text-sm text-brand-blue-dark">
+            Não vai poder ou não quer ir à cerimônia? Na inscrição dá para pedir apenas o certificado. {NEXT_CEREMONY_NOTE}
+          </p>
         </>
       ) : (
         <Card className="py-6 text-center text-sm text-neutral-700">

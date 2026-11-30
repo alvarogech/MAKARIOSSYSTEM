@@ -8,7 +8,7 @@ import { formatDateTime } from "./dates";
 import { evaluateStudent } from "./eligibility";
 import { loadStudentFacts, loadVozCandidateIds } from "./facts";
 import type { ExportTable } from "./lists";
-import { PENDENCY_TEXT, SIGNUP_STATUS_LABELS, type SignupPendency, type SignupStatus } from "./signup";
+import { PENDENCY_TEXT, SIGNUP_STATUS_LABELS, type Participation, type SignupPendency, type SignupStatus } from "./signup";
 
 type DB = SupabaseClient<Database>;
 
@@ -25,6 +25,7 @@ export interface SignupRow {
   note: string | null;
   status: SignupStatus;
   pendencies: SignupPendency[];
+  participation: Participation;
   reviewed: boolean;
   createdAt: string;
   /** Situação do Voz HOJE nos registros (só para quem tem conta). */
@@ -47,7 +48,7 @@ export async function loadSignupList(supabase: DB, edition: { id: string; season
   const [{ data: signups, error }, candidateIds] = await Promise.all([
     supabase
       .from("graduation_signups")
-      .select("id, student_id, origin, full_name, phone, cpf_last4, essencia_when, caminho_when, voz_when, note, status, pendencies, reviewed_at, created_at")
+      .select("id, student_id, origin, full_name, phone, cpf_last4, essencia_when, caminho_when, voz_when, note, status, pendencies, participation, reviewed_at, created_at")
       .eq("edition_id", edition.id)
       .order("full_name"),
     loadVozCandidateIds(supabase, edition.seasonId),
@@ -76,6 +77,7 @@ export async function loadSignupList(supabase: DB, edition: { id: string; season
     note: s.note,
     status: s.status as SignupStatus,
     pendencies: s.pendencies as SignupPendency[],
+    participation: s.participation as Participation,
     reviewed: !!s.reviewed_at,
     createdAt: s.created_at,
     vozNow: s.student_id ? (vozOf.get(s.student_id) ?? null) : null,
@@ -94,6 +96,7 @@ export const SIGNUP_TABS = [
   { code: "confirmadas", label: "Confirmadas" },
   { code: "pendentes", label: "Pendentes deste semestre" },
   { code: "anteriores", label: "Semestre anterior a aprovar" },
+  { code: "so_certificado", label: "Só certificado" },
   { code: "recusadas", label: "Não aprovadas" },
   { code: "todas", label: "Todas" },
 ] as const;
@@ -102,17 +105,19 @@ export function inSignupTab(row: SignupRow, tab: string): boolean {
   if (tab === "confirmadas") return row.status === "confirmada";
   if (tab === "pendentes") return row.status === "pendente" && row.origin === "aluno_atual";
   if (tab === "anteriores") return row.status === "pendente" && row.origin === "semestre_anterior";
+  if (tab === "so_certificado") return row.participation === "so_certificado" && row.status !== "recusada";
   if (tab === "recusadas") return row.status === "recusada";
   return true;
 }
 
 export function signupTable(rows: SignupRow[]): ExportTable {
   return {
-    headers: ["Nome para o certificado", "WhatsApp", "Situação", "Origem", "O que falta", "Voz hoje", "Essência", "Caminho", "Voz (semestre anterior)", "Observação", "CPF (final)", "Inscrito em"],
+    headers: ["Nome para o certificado", "WhatsApp", "Situação", "Participação", "Origem", "O que falta", "Voz hoje", "Essência", "Caminho", "Voz (semestre anterior)", "Observação", "CPF (final)", "Inscrito em"],
     rows: rows.map((r) => [
       r.name,
       formatBrazilianPhone(r.phone),
       SIGNUP_STATUS_LABELS[r.status],
+      r.participation === "so_certificado" ? "Só o certificado" : "Cerimônia",
       r.origin === "aluno_atual" ? "Voz deste semestre" : "Semestre anterior",
       r.status === "confirmada" ? "" : r.pendencies.map((p) => PENDENCY_TEXT[p]).join("; "),
       r.vozNow === "concluido" ? "Concluído" : r.vozNow === "pendente" ? "Pendente" : "",

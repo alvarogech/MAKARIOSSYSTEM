@@ -21,7 +21,7 @@ describe("situação da inscrição", () => {
 });
 
 describe("validação do que a pessoa digita", () => {
-  const previous = { fullName: "  Maria   da Silva ", cpf: "529.982.247-25", phone: "(62) 99999-0000", vozWhen: "2026.1", essenciaWhen: "2025.1", caminhoWhen: "2025.2", note: "" };
+  const previous = { participation: "cerimonia", fullName: "  Maria   da Silva ", cpf: "529.982.247-25", phone: "(62) 99999-0000", vozWhen: "2026.1", essenciaWhen: "2025.1", caminhoWhen: "2025.2", note: "" };
 
   it("inscrição de semestre anterior: normaliza nome, CPF e WhatsApp", () => {
     const r = parsePreviousSignup(previous);
@@ -35,8 +35,8 @@ describe("validação do que a pessoa digita", () => {
   });
 
   it("aluno logado não digita CPF, mas informa quando fez Essência e Caminho", () => {
-    expect(parseCurrentSignup({ fullName: "João Souza", phone: "62999990000", essenciaWhen: "2025", caminhoWhen: "2026", note: "" }).ok).toBe(true);
-    expect(parseCurrentSignup({ fullName: "João Souza", phone: "62999990000", essenciaWhen: "", caminhoWhen: "", note: "" }).ok).toBe(false);
+    expect(parseCurrentSignup({ participation: "so_certificado", fullName: "João Souza", phone: "62999990000", essenciaWhen: "2025", caminhoWhen: "2026", note: "" }).ok).toBe(true);
+    expect(parseCurrentSignup({ participation: "so_certificado", fullName: "João Souza", phone: "62999990000", essenciaWhen: "", caminhoWhen: "", note: "" }).ok).toBe(false);
   });
 });
 
@@ -68,8 +68,27 @@ describe("lista da organização do evento", () => {
       { full_name: "Bia Rocha", status: "recusada" },
     ]);
     expect(rows).toEqual([
-      { name: "Ana Souza", confirmed: false },
-      { name: "Zeca Lima", confirmed: true },
+      { name: "Ana Souza", confirmed: false, attending: true },
+      { name: "Zeca Lima", confirmed: true, attending: true },
+    ]);
+  });
+});
+
+describe("participação: cerimônia ou apenas certificado", () => {
+  const base = { fullName: "João Souza", phone: "62999990000", essenciaWhen: "2025", caminhoWhen: "2026", note: "" };
+
+  it("a escolha é obrigatória e só aceita as duas opções", () => {
+    for (const participation of ["", "talvez"]) {
+      const r = parseCurrentSignup({ ...base, participation });
+      expect(r.ok === false && r.errors.participation).toBeTruthy();
+    }
+    expect(parseCurrentSignup({ ...base, participation: "cerimonia" }).ok).toBe(true);
+    expect(parseCurrentSignup({ ...base, participation: "so_certificado" }).ok).toBe(true);
+  });
+
+  it("quem quer só o certificado aparece à parte para a organização", () => {
+    expect(organizerRows([{ full_name: "Ana Souza", status: "confirmada", participation: "so_certificado" }])).toEqual([
+      { name: "Ana Souza", confirmed: true, attending: false },
     ]);
   });
 });

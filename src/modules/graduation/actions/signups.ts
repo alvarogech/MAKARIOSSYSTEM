@@ -9,7 +9,7 @@ import { checkRateLimit, getClientIp } from "@/modules/auth/rateLimit";
 import { getPublicEnv } from "@/lib/env";
 import { hashCpf } from "@/modules/enrollment/dataProtection";
 import { requireGraduation, UUID } from "../guard";
-import { parseCurrentSignup, parsePreviousSignup, signupOutcome, signupWindow } from "../signup";
+import { PARTICIPATIONS, parseCurrentSignup, parsePreviousSignup, signupOutcome, signupWindow } from "../signup";
 import { hashShareToken, loadSignupEdition, loadStudentVoz } from "../signupServer";
 
 export interface SignupFormState {
@@ -35,7 +35,7 @@ function refresh() {
  * manda influencia essa decisão.
  */
 export async function submitStudentSignup(_prev: SignupFormState, formData: FormData): Promise<SignupFormState> {
-  const values = read(formData, ["fullName", "phone", "essenciaWhen", "caminhoWhen", "note"]);
+  const values = read(formData, ["participation", "fullName", "phone", "essenciaWhen", "caminhoWhen", "note"]);
   const auth = await getAuthContext();
   if (!auth) return { error: "Sessão expirada. Entre de novo.", values };
   if (!canAccessArea(auth, "student")) return { error: "Esta área é exclusiva do perfil Aluno.", values };
@@ -65,6 +65,7 @@ export async function submitStudentSignup(_prev: SignupFormState, formData: Form
   // Decisão já tomada pela coordenação não é desfeita por um novo envio do aluno.
   const decided = !!existing?.reviewed_at;
   const row = {
+    participation: parsed.data.participation,
     full_name: parsed.data.fullName,
     phone: parsed.data.phone,
     essencia_when: parsed.data.essenciaWhen,
@@ -97,7 +98,7 @@ export async function submitStudentSignup(_prev: SignupFormState, formData: Form
  * página não servir de consulta sobre outras pessoas.
  */
 export async function submitPreviousSignup(_prev: SignupFormState, formData: FormData): Promise<SignupFormState> {
-  const values = read(formData, ["fullName", "cpf", "phone", "vozWhen", "essenciaWhen", "caminhoWhen", "note"]);
+  const values = read(formData, ["participation", "fullName", "cpf", "phone", "vozWhen", "essenciaWhen", "caminhoWhen", "note"]);
   // Campo-isca: invisível para pessoas, preenchido só por robôs.
   if (String(formData.get("website") ?? "") !== "") return { success: true };
 
@@ -121,6 +122,7 @@ export async function submitPreviousSignup(_prev: SignupFormState, formData: For
   ]);
 
   const row = {
+    participation: parsed.data.participation,
     full_name: parsed.data.fullName,
     phone: parsed.data.phone,
     voz_when: parsed.data.vozWhen,
@@ -150,6 +152,18 @@ export async function submitPreviousSignup(_prev: SignupFormState, formData: For
 
   revalidatePath("/coordenacao/formatura", "layout");
   return { success: true };
+}
+
+/** A coordenação ajusta a escolha (cerimônia ou só certificado), por exemplo a pedido pelo WhatsApp. */
+export async function setSignupParticipation(formData: FormData): Promise<void> {
+  const guard = await requireGraduation("configure");
+  if ("error" in guard) return;
+  const id = String(formData.get("id") ?? "");
+  const participation = String(formData.get("participation") ?? "");
+  if (!UUID.test(id) || !(PARTICIPATIONS as readonly string[]).includes(participation)) return;
+  const supabase = await createSupabaseServerClient();
+  await supabase.from("graduation_signups").update({ participation }).eq("id", id);
+  refresh();
 }
 
 /** A coordenação aprova, recusa ou volta a inscrição para análise. */

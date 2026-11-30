@@ -2202,6 +2202,7 @@ export type Database = {
       }
       graduation_signups: {
         Row: {
+          participation: string
           caminho_when: string | null
           cpf_hash: string | null
           cpf_last4: string | null
@@ -2224,6 +2225,7 @@ export type Database = {
           voz_when: string | null
         }
         Insert: {
+          participation?: string
           caminho_when?: string | null
           cpf_hash?: string | null
           cpf_last4?: string | null
@@ -2246,6 +2248,7 @@ export type Database = {
           voz_when?: string | null
         }
         Update: {
+          participation?: string
           caminho_when?: string | null
           cpf_hash?: string | null
           cpf_last4?: string | null

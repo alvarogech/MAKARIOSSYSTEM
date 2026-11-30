@@ -9,7 +9,7 @@ import { CopyButton } from "@/components/ui/CopyButton";
 import { createSupabaseServerClient } from "@/integrations/supabase/server";
 import { getPublicEnv } from "@/lib/env";
 import { formatBrazilianPhone } from "@/services/phone";
-import { reviewSignup } from "@/modules/graduation/actions/signups";
+import { reviewSignup, setSignupParticipation } from "@/modules/graduation/actions/signups";
 import { OrganizerLinkForm } from "@/modules/graduation/components/OrganizerLinkForm";
 import { formatDateTime } from "@/modules/graduation/dates";
 import { contactLink, PENDENCY_TEXT, SIGNUP_STATUS_LABELS, signupWindow } from "@/modules/graduation/signup";
@@ -129,7 +129,12 @@ export default async function InscricoesFormaturaPage({ searchParams }: { search
                       {r.cpfLast4 ? ` · CPF final ${r.cpfLast4}` : ""} · {formatDateTime(r.createdAt)}
                     </p>
                   </div>
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_STYLE[r.status]}`}>{SIGNUP_STATUS_LABELS[r.status]}</span>
+                  <span className="flex flex-wrap gap-1.5">
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${r.participation === "so_certificado" ? "bg-violet-50 text-violet-700" : "bg-brand-blue-light text-brand-blue-dark"}`}>
+                      {r.participation === "so_certificado" ? "Só certificado" : "Vai à cerimônia"}
+                    </span>
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_STYLE[r.status]}`}>{SIGNUP_STATUS_LABELS[r.status]}</span>
+                  </span>
                 </div>
                 <p className="text-sm text-neutral-700">
                   Essência: {r.essenciaWhen ?? "—"} · Caminho: {r.caminhoWhen ?? "—"}
@@ -156,6 +161,15 @@ export default async function InscricoesFormaturaPage({ searchParams }: { search
                   {canReview && r.status !== "confirmada" ? <Decision id={r.id} decision="confirmada" label="Aprovar" primary /> : null}
                   {canReview && r.status !== "recusada" ? <Decision id={r.id} decision="recusada" label="Não aprovar" /> : null}
                   {canReview && r.reviewed ? <Decision id={r.id} decision="pendente" label="Voltar para análise" /> : null}
+                  {canReview ? (
+                    <form action={setSignupParticipation}>
+                      <input type="hidden" name="id" value={r.id} />
+                      <input type="hidden" name="participation" value={r.participation === "so_certificado" ? "cerimonia" : "so_certificado"} />
+                      <button type="submit" className="text-xs text-neutral-500 underline hover:text-brand-blue">
+                        {r.participation === "so_certificado" ? "Mudar para: vai à cerimônia" : "Mudar para: só certificado"}
+                      </button>
+                    </form>
+                  ) : null}
                 </div>
               </Card>
             </li>

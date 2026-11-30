@@ -76,7 +76,7 @@ export async function loadOrganizerView(token: string): Promise<OrganizerView | 
 
   const [{ data: edition }, { data: signups, error }] = await Promise.all([
     admin.from("graduation_editions").select("name, event_date, event_time, location_name").eq("id", link.edition_id).maybeSingle(),
-    admin.from("graduation_signups").select("full_name, status").eq("edition_id", link.edition_id),
+    admin.from("graduation_signups").select("full_name, status, participation").eq("edition_id", link.edition_id),
   ]);
   if (!edition) return null;
   // Falha de leitura não pode virar "lista vazia" na mão de quem organiza o evento.
