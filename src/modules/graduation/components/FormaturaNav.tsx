@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 
 const TABS = [
   { href: "/coordenacao/formatura", label: "Visão geral", exact: true },
+  { href: "/coordenacao/formatura/inscricoes", label: "Inscrições" },
   { href: "/coordenacao/formatura/regularizacao", label: "Regularização" },
   { href: "/coordenacao/formatura/cerimonia", label: "Cerimônia" },
   { href: "/coordenacao/formatura/relatorios", label: "Relatórios" },

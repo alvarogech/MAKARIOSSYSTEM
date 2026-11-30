@@ -28,6 +28,7 @@ import { getSaoPauloDateKey } from "@/lib/saoPauloDate";
 import { AchievementsCard } from "@/modules/learning/components/AchievementsCard";
 import { loadStudentRewards, type StudentRewards } from "@/modules/learning/achievementsLoader";
 import { loadStudentInvitation, type StudentInvitation } from "@/modules/graduation/studentView";
+import { SignupDashboardCard } from "@/modules/graduation/components/SignupDashboardCard";
 
 export const metadata: Metadata = { title: "Início" };
 
@@ -206,6 +207,8 @@ export default async function DashboardPage() {
               </ul>
             </Card>
           ) : null}
+
+          <SignupDashboardCard userId={authContext.userId} />
 
           {graduationInvitation ? (
             <Card className="flex flex-wrap items-center justify-between gap-3 border-brand-blue/40 bg-brand-blue-light/40">

@@ -5,9 +5,11 @@ import { AccessDenied } from "@/components/feedback/AccessDenied";
 import { Card } from "@/components/ui/Card";
 import { createSupabaseServerClient } from "@/integrations/supabase/server";
 import { RespondForm } from "@/modules/graduation/components/RespondForm";
+import { StudentSignupSection } from "@/modules/graduation/components/StudentSignupSection";
 import { ModuleBadge } from "@/modules/graduation/components/badges";
 import { formatDateTime, formatDay } from "@/modules/graduation/dates";
 import { loadStudentInvitation, loadStudentJourney } from "@/modules/graduation/studentView";
+import { loadSignupEdition } from "@/modules/graduation/signupServer";
 
 export const metadata: Metadata = { title: "Formatura" };
 export const dynamic = "force-dynamic";
@@ -20,11 +22,19 @@ export default async function FormaturaAlunoPage() {
   }
 
   const supabase = await createSupabaseServerClient();
-  const [invitation, journey] = await Promise.all([loadStudentInvitation(supabase, auth.userId), loadStudentJourney(supabase, auth.userId)]);
+  const signupEdition = await loadSignupEdition();
+  const [invitation, journey] = await Promise.all([
+    loadStudentInvitation(supabase, auth.userId),
+    // Com inscrições abertas, o resumo da jornada fica de fora: o histórico de semestres anteriores
+    // ainda aparece "em conferência" e confundiria quem está se inscrevendo.
+    signupEdition ? Promise.resolve([]) : loadStudentJourney(supabase, auth.userId),
+  ]);
 
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-lg font-semibold text-neutral-900">Formatura Makários</h1>
+
+      <StudentSignupSection userId={auth.userId} fullName={auth.fullName} />
 
       {invitation ? (
         <Card className="flex flex-col gap-4">
@@ -74,14 +84,7 @@ export default async function FormaturaAlunoPage() {
             <RespondForm editionId={invitation.editionId} current={invitation.response} open={invitation.window === "aberta"} />
           )}
         </Card>
-      ) : (
-        <Card className="flex flex-col gap-2">
-          <h2 className="font-semibold text-neutral-900">Ainda não há convite para você</h2>
-          <p className="text-sm text-neutral-700">
-            Ao final do módulo Voz, a coordenação confere quem concluiu a jornada (Essência, Caminho e Voz) e convida para a cerimônia. O convite aparece aqui e na sua página inicial.
-          </p>
-        </Card>
-      )}
+      ) : null}
 
       {journey.length > 0 ? (
         <Card className="flex flex-col gap-3">

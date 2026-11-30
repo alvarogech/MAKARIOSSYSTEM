@@ -1947,6 +1947,9 @@ export type Database = {
       }
       graduation_editions: {
         Row: {
+          contact_name: string | null
+          contact_phone: string | null
+          signups_open: boolean
           address: string | null
           created_at: string
           created_by: string | null
@@ -1966,6 +1969,9 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          contact_name?: string | null
+          contact_phone?: string | null
+          signups_open?: boolean
           address?: string | null
           created_at?: string
           created_by?: string | null
@@ -1985,6 +1991,9 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          contact_name?: string | null
+          contact_phone?: string | null
+          signups_open?: boolean
           address?: string | null
           created_at?: string
           created_by?: string | null
@@ -2161,6 +2170,102 @@ export type Database = {
           responded_at?: string | null
           student_id?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      graduation_share_links: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          edition_id: string
+          id: string
+          revoked_at: string | null
+          token_hash: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          edition_id: string
+          id?: string
+          revoked_at?: string | null
+          token_hash: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          edition_id?: string
+          id?: string
+          revoked_at?: string | null
+          token_hash?: string
+        }
+        Relationships: []
+      }
+      graduation_signups: {
+        Row: {
+          caminho_when: string | null
+          cpf_hash: string | null
+          cpf_last4: string | null
+          created_at: string
+          edition_id: string
+          enrollment_request_id: string | null
+          essencia_when: string | null
+          full_name: string
+          id: string
+          note: string | null
+          origin: string
+          pendencies: string[]
+          phone: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          student_id: string | null
+          updated_at: string
+          voz_when: string | null
+        }
+        Insert: {
+          caminho_when?: string | null
+          cpf_hash?: string | null
+          cpf_last4?: string | null
+          created_at?: string
+          edition_id: string
+          enrollment_request_id?: string | null
+          essencia_when?: string | null
+          full_name: string
+          id?: string
+          note?: string | null
+          origin: string
+          pendencies?: string[]
+          phone: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status: string
+          student_id?: string | null
+          updated_at?: string
+          voz_when?: string | null
+        }
+        Update: {
+          caminho_when?: string | null
+          cpf_hash?: string | null
+          cpf_last4?: string | null
+          created_at?: string
+          edition_id?: string
+          enrollment_request_id?: string | null
+          essencia_when?: string | null
+          full_name?: string
+          id?: string
+          note?: string | null
+          origin?: string
+          pendencies?: string[]
+          phone?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          student_id?: string | null
+          updated_at?: string
+          voz_when?: string | null
         }
         Relationships: []
       }

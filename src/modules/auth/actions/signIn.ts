@@ -6,6 +6,7 @@ import { createSupabaseServerClient } from "@/integrations/supabase/server";
 import { loginSchema } from "../schemas";
 import { accessCodeLoginEmail, normalizeAccessCode } from "../accessCode";
 import { prepareAccessCodeLogin } from "../accessCodeLogin";
+import { safeNext } from "../safeNext";
 
 export interface SignInState {
   error?: string;
@@ -64,5 +65,5 @@ export async function signIn(
     return { error: "E-mail/código de acesso ou senha inválidos." };
   }
 
-  redirect("/dashboard");
+  redirect(safeNext(formData.get("next")) ?? "/dashboard");
 }

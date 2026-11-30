@@ -82,6 +82,9 @@ const eslintConfig = [
       // Reenvio manual pontual de convite de aluno (mesmo segredo
       // compartilhado, sem sessão de usuário).
       "src/app/api/admin/resend-student-invite/route.ts",
+      // Inscrição da formatura: a página pública (sem login) precisa saber se há
+      // edição recebendo inscrições. Só leitura, e só os dados da divulgação.
+      "src/modules/graduation/signupServer.ts",
     ],
     rules: {
       "no-restricted-imports": "off",
