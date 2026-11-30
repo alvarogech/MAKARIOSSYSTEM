@@ -26,6 +26,7 @@ export function LoginForm({ next }: { next?: string | null }) {
       </div>
 
       {next === "/formatura" ? <Alert variant="info">Entre na sua conta para fazer a inscrição na formatura.</Alert> : null}
+      {next?.startsWith("/avaliacoes/") ? <Alert variant="info">Entre na sua conta para fazer a avaliação.</Alert> : null}
       {next ? <input type="hidden" name="next" value={next} /> : null}
       {state.error ? <Alert variant="danger">{state.error}</Alert> : null}
 

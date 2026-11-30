@@ -43,6 +43,9 @@ describe("validação do que a pessoa digita", () => {
 describe("links e textos", () => {
   it("o destino depois do login é uma lista fechada: nada de redirecionar para fora", () => {
     expect(safeNext("/formatura")).toBe("/formatura");
+    const exam = "/avaliacoes/7f180c4b-37f4-45bb-93e6-70aa72f1d2ce";
+    expect(safeNext(exam)).toBe(exam);
+    for (const bad of [`${exam}/prova`, `${exam}?x=1`, "/avaliacoes/abc", `https://malicioso.example${exam}`]) expect(safeNext(bad)).toBeNull();
     for (const bad of ["https://malicioso.example", "//malicioso.example", "/coordenacao", "/formatura/../x", "", null, undefined]) expect(safeNext(bad)).toBeNull();
   });
 
