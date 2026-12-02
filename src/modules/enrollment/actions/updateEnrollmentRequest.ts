@@ -8,7 +8,7 @@ import { can, getAuthContext } from "@/authorization";
 import { ENROLLMENT_SCHEDULES, ENROLLMENT_VOLUMES } from "@/config/enrollment";
 import { escapeIlike } from "@/modules/auth/lookupTeacherCandidate";
 import { volumeLabel, scheduleLabel } from "../labels";
-import { DUPLICATE_EMAIL_MESSAGE, findEnrollmentConflict, isEmailChange } from "../duplicateCheck";
+import { CONFLICT_MESSAGES, conflictFromDbError, findEnrollmentConflict, isEmailChange, isPhoneChange } from "../duplicateCheck";
 import { resolveCourseForSlugs, type ResolvedCourse } from "../studentInvite";
 
 export interface UpdateEnrollmentRequestState {
@@ -89,7 +89,7 @@ export async function updateEnrollmentRequest(
   const { data: request } = await supabase
     .from("enrollment_requests")
     .select(
-      "id, season_id, status, student_id, full_name, email, primary_volume_slug, primary_schedule_slug, wants_second_volume, secondary_volume_slug, secondary_schedule_slug",
+      "id, season_id, status, student_id, full_name, email, phone, cpf_hash, primary_volume_slug, primary_schedule_slug, wants_second_volume, secondary_volume_slug, secondary_schedule_slug",
     )
     .eq("id", input.enrollmentRequestId)
     .maybeSingle();
@@ -107,18 +107,21 @@ export async function updateEnrollmentRequest(
     };
   }
 
-  // Só barra a TROCA de e-mail: inscrição antiga já repetida continua editável nos outros campos.
-  if (emailChanged) {
+  // Só barra a TROCA de e-mail ou de WhatsApp: inscrição antiga já repetida continua editável nos outros campos.
+  const phoneChanged = isPhoneChange(input.phone, request.phone);
+  if (emailChanged || phoneChanged) {
     try {
       const conflict = await findEnrollmentConflict(admin, {
         seasonId: request.season_id,
-        email: input.email,
+        email: emailChanged ? input.email : undefined,
+        phone: phoneChanged ? input.phone : undefined,
+        ownCpfHash: request.cpf_hash,
         excludeId: request.id,
       });
-      if (conflict === "email") return { error: DUPLICATE_EMAIL_MESSAGE };
+      if (conflict === "email" || conflict === "phone") return { error: CONFLICT_MESSAGES[conflict] };
     } catch (error) {
-      console.error("Falha ao conferir e-mail repetido na edição da inscrição:", error);
-      return { error: "Não foi possível conferir o e-mail agora. Tente novamente." };
+      console.error("Falha ao conferir e-mail ou WhatsApp repetido na edição da inscrição:", error);
+      return { error: "Não foi possível conferir o e-mail e o WhatsApp agora. Tente novamente." };
     }
   }
 
@@ -170,7 +173,12 @@ export async function updateEnrollmentRequest(
       secondary_schedule_slug: input.wantsSecondVolume ? input.secondarySchedule! : null,
     })
     .eq("id", request.id);
-  if (updateError) return { error: "Não foi possível salvar a inscrição." };
+  if (updateError) {
+    // A trava do banco pega a corrida que a conferência acima não vê.
+    const dbConflict = conflictFromDbError(updateError);
+    if (dbConflict === "email" || dbConflict === "phone") return { error: CONFLICT_MESSAGES[dbConflict] };
+    return { error: "Não foi possível salvar a inscrição." };
+  }
 
   const notes: string[] = [];
   const desiredOfferingIds = new Set(desired.map((d) => d.course.seasonVolumeOfferingId));

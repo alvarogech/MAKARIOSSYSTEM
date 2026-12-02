@@ -6,8 +6,11 @@ import { ENROLLMENT_PRIVACY_TERMS_VERSION } from "@/config/enrollment";
 import { protectCpf } from "../dataProtection";
 import { enrollmentRequestSchema } from "../schemas";
 import {
+  CONFLICT_MESSAGES,
+  conflictFromDbError,
   DUPLICATE_CPF_MESSAGE,
   DUPLICATE_EMAIL_MESSAGE,
+  DUPLICATE_PHONE_MESSAGE,
   findEnrollmentConflict,
 } from "../duplicateCheck";
 
@@ -114,6 +117,7 @@ export async function submitEnrollmentRequest(
     const conflict = await findEnrollmentConflict(admin, {
       seasonId: season.id,
       email: parsed.data.email,
+      phone: parsed.data.phone,
       cpfHash: protectedCpf.hash,
     });
     if (conflict === "cpf") {
@@ -121,6 +125,9 @@ export async function submitEnrollmentRequest(
     }
     if (conflict === "email") {
       return { error: DUPLICATE_EMAIL_MESSAGE, fieldErrors: { email: [DUPLICATE_EMAIL_MESSAGE] } };
+    }
+    if (conflict === "phone") {
+      return { error: DUPLICATE_PHONE_MESSAGE, fieldErrors: { phone: [DUPLICATE_PHONE_MESSAGE] } };
     }
 
     const protocol = createProtocol();
@@ -158,11 +165,11 @@ export async function submitEnrollmentRequest(
     });
 
     if (error) {
-      if (error.code === "23505") {
-        return {
-          error: DUPLICATE_CPF_MESSAGE,
-          fieldErrors: { cpf: [DUPLICATE_CPF_MESSAGE] },
-        };
+      // A trava do banco: dois envios ao mesmo tempo ou outra via. A dica diz qual dado repetiu.
+      const dbConflict = conflictFromDbError(error);
+      if (dbConflict) {
+        const field = dbConflict === "cpf" ? "cpf" : dbConflict;
+        return { error: CONFLICT_MESSAGES[dbConflict], fieldErrors: { [field]: [CONFLICT_MESSAGES[dbConflict]] } };
       }
       return { error: "Não foi possível enviar sua solicitação. Tente novamente em alguns instantes." };
     }
